@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>族谱小程序</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background-color: #f5f5f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .phone-container {
+            width: 375px;
+            height: 812px;
+            background-color: #ffffff;
+            position: relative;
+            overflow: hidden;
+            border-radius: 20px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+        .status-bar {
+            height: 44px;
+            background-color: #5D3A1A;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            color: white;
+            font-size: 14px;
+        }
+        .status-left { display: flex; align-items: center; }
+        .status-right { display: flex; align-items: center; gap: 6px; }
+        .wood-header {
+            height: 88px;
+            background: linear-gradient(135deg, #5D3A1A 0%, #8B6914 50%, #A0724A 100%);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .wood-header::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255,255,255,0.1) 2px, rgba(255,255,255,0.1) 3px);
+            pointer-events: none;
+        }
+        .wood-header::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(0,0,0,0.05) 10px, rgba(0,0,0,0.05) 11px);
+            pointer-events: none;
+        }
+        .header-title {
+            color: white;
+            font-size: 18px;
+            font-weight: 600;
+            z-index: 1;
+        }
+        .header-buttons {
+            display: flex;
+            gap: 12px;
+            z-index: 1;
+        }
+        .header-btn {
+            padding: 6px 16px;
+            border: 1px solid rgba(255,255,255,0.6);
+            border-radius: 16px;
+            color: white;
+            background: transparent;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .header-btn.active {
+            background: rgba(255,255,255,0.2);
+        }
+        .back-btn {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            z-index: 2;
+            background: none;
+            border: none;
+        }
+        .page-content {
+            height: calc(100% - 44px - 88px - 60px);
+            overflow-y: auto;
+            background-color: #f5f5f5;
+        }
+        .bottom-nav {
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            height: 60px;
+            background: white;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            border-top: 1px solid #e0e0e0;
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            color: #666;
+            font-size: 12px;
+        }
+        .nav-item.active { color: #5D3A1A; }
+        .nav-icon { font-size: 20px; }
+        .page { display: none; }
+        .page.active { display: block; }
+        .fullscreen-page {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: #f5f5f5;
+            z-index: 100;
+            display: none;
+        }
+        .fullscreen-page.active { display: block; }
+        .fullscreen-content {
+            height: calc(100% - 44px - 88px);
+            overflow-y: auto;
+        }
+        .home-tree-container {
+            padding: 20px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .ai-card {
+            background: white;
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            cursor: pointer;
+        }
+        .ai-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+        }
+        .ai-info h3 { font-size: 16px; color: #333; margin-bottom: 4px; }
+        .ai-info p { font-size: 13px; color: #999; }
+        .tree-container {
+            flex: 1;
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            overflow: auto;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .tree-node {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .tree-node-circle {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: #5D3A1A;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .events-container { padding: 16px; }
+        .category-tabs {
+            display: flex;
+            gap: 12px;
+            padding: 0 16px 16px 16px;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+        .category-tab {
+            padding: 8px 16px;
+            background: #e8e8e8;
+            border-radius: 20px;
+            font-size: 14px;
+            color: #666;
+            cursor: pointer;
+        }
+        .category-tab.active { background: #5D3A1A; color: white; }
+        .event-card {
+            background: white;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .event-title { font-size: 16px; font-weight: 600; color: #333; margin-bottom: 8px; }
+        .event-date { font-size: 13px; color: #999; }
+        .members-container { padding: 16px; }
+        .search-box {
+            display: flex;
+            align-items: center;
+            background: #f0f0f0;
+            border-radius: 20px;
+            padding: 8px 16px;
+            margin-bottom: 16px;
+            gap: 8px;
+        }
+        .search-input {
+            flex: 1;
+            border: none;
+            background: none;
+            font-size: 14px;
+            outline: none;
+        }
+        .member-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: white;
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            cursor: pointer;
+        }
+        .member-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: #5D3A1A;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+        .member-name { font-size: 16px; font-weight: 600; color: #333; }
+        .member-generation { font-size: 13px; color: #999; }
+        .ai-suggestion {
+            background: white;
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .ai-suggestion-btn {
+            padding: 6px 12px;
+            background: #5D3A1A;
+            color: white;
+            border: none;
+            border-radius: 16px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .profile-container { padding: 16px; }
+        .user-card {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .user-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: #5D3A1A;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+        .user-name { font-size: 18px; font-weight: 600; color: #333; }
+        .arrow-right { font-size: 20px; color: #999; }
+        .menu-list {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .menu-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            border-bottom: 1px solid #f0f0f0;
+            cursor: pointer;
+        }
+        .menu-item:last-child { border-bottom: none; }
+        .menu-item-title { font-size: 16px; color: #333; }
+        .chat-container {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            padding: 16px;
+        }
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding-bottom: 16px;
+        }
+        .chat-message {
+            display: flex;
+            margin-bottom: 16px;
+            gap: 12px;
+        }
+        .chat-message.ai { justify-content: flex-start; }
+        .chat-message.user { justify-content: flex-end; }
+        .chat-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: #ddd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+        .chat-bubble {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 16px;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+        .chat-message.ai .chat-bubble { background: #f0f0f0; color: #333; border-top-left-radius: 4px; }
+        .chat-message.user .chat-bubble { background: #5D3A1A; color: white; border-top-right-radius: 4px; }
+        .chat-input-container {
+            display: flex;
+            gap: 12px;
+            padding-top: 16px;
+            border-top: 1px solid #e0e0e0;
+        }
+        .chat-input {
+            flex: 1;
+            padding: 10px 16px;
+            border: 1px solid #e0e0e0;
+            border-radius: 20px;
+            font-size: 14px;
+            outline: none;
+        }
+        .chat-send-btn {
+            padding: 10px 20px;
+            background: #5D3A1A;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            width: 300px;
+            text-align: center;
+            position: relative;
+        }
+        .modal-close {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            font-size: 20px;
+            color: #999;
+            cursor: pointer;
+            background: none;
+            border: none;
+        }
+        .modal-title { font-size: 18px; font-weight: 600; color: #333; margin-bottom: 12px; }
+        .modal-desc { font-size: 14px; color: #666; line-height: 1.5; margin-bottom: 20px; }
+        .modal-btn {
+            padding: 10px 30px;
+            background: #5D3A1A;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .form-modal {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 300;
+        }
+        .form-modal.active { display: flex; }
+        .form-container {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            width: 340px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .form-group { margin-bottom: 20px; }
+        .form-label { font-size: 14px; color: #333; margin-bottom: 8px; display: block; }
+        .form-required { color: #ff4d4f; }
+        .form-input, .form-textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+        }
+        .form-textarea { height: 80px; resize: none; }
+        .form-date-container { display: flex; gap: 8px; }
+        .form-date-select {
+            flex: 1;
+            padding: 10px 8px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+        }
+        .photo-upload {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+        .photo-item {
+            aspect-ratio: 1;
+            background: #f5f5f5;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #999;
+            font-size: 24px;
+            cursor: pointer;
+            border: 1px dashed #ddd;
+        }
+        .form-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+        .form-cancel-btn {
+            padding: 8px 20px;
+            background: #f0f0f0;
+            color: #666;
+            border: none;
+            border-radius: 16px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .form-confirm-btn {
+            padding: 8px 20px;
+            background: #5D3A1A;
+            color: white;
+            border: none;
+            border-radius: 16px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .photo-select-modal {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            background: white;
+            border-radius: 16px 16px 0 0;
+            padding: 20px;
+            transform: translateY(100%);
+            transition: transform 0.3s ease;
+            z-index: 400;
+        }
+        .photo-select-modal.active { transform: translateY(0); }
+        .photo-select-option {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            font-size: 16px;
+            color: #333;
+            cursor: pointer;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .photo-select-option:last-child { border-bottom: none; color: #999; }
+        .detail-container { padding: 20px; }
+        .detail-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: #5D3A1A;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            margin: 0 auto 16px auto;
+        }
+        .detail-name {
+            text-align: center;
+            font-size: 20px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 24px;
+        }
+        .detail-section {
+            background: white;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .detail-section-title { font-size: 16px; font-weight: 600; color: #333; margin-bottom: 12px; }
+        .relation-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .relation-item:last-child { border-bottom: none; }
+        .relation-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #5D3A1A;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+        .relation-name { font-size: 14px; color: #333; }
+        .relation-type { font-size: 12px; color: #999; }
+        .add-spouse-btn {
+            display: block;
+            text-align: center;
+            color: #5D3A1A;
+            font-size: 14px;
+            margin-top: 16px;
+            cursor: pointer;
+            background: none;
+            border: none;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+    <div class="phone-container">
+        <div class="status-bar">
+            <div class="status-left"><span id="currentTime">9:41</span></div>
+            <div class="status-right">
+                <span>📶</span>
+                <span>📡</span>
+                <span>🔋</span>
+            </div>
+        </div>
+
+        <div id="page-home" class="page active">
+            <div class="wood-header">
+                <div class="header-buttons">
+                    <button class="header-btn active" onclick="showHomeTab('tree')">族谱树</button>
+                    <button class="header-btn" onclick="showHomeTab('members')">族人录</button>
+                </div>
+            </div>
+            <div class="page-content">
+                <div class="home-tree-container">
+                    <div class="tree-container" id="homeTree"></div>
+                    <div class="ai-card" onclick="openAIChat()">
+                        <div class="ai-icon">🤖</div>
+                        <div class="ai-info">
+                            <h3>AI族谱小助手</h3>
+                            <p>记录家族历史，传承珍贵记忆</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-events" class="page">
+            <div class="wood-header">
+                <h1 class="header-title">家族大记事</h1>
+            </div>
+            <div class="page-content">
+                <div class="category-tabs" id="eventTabs">
+                    <div class="category-tab active" onclick="filterEvents('all')">全部时间</div>
+                    <div class="category-tab" onclick="filterEvents('history')">家族历史</div>
+                    <div class="category-tab" onclick="filterEvents('dynamic')">族人动态</div>
+                    <div class="category-tab" onclick="filterEvents('celebration')">庆祝活动</div>
+                    <div class="category-tab" onclick="filterEvents('travel')">旅行记录</div>
+                </div>
+                <div class="events-container" id="eventsList"></div>
+            </div>
+        </div>
+
+        <div id="page-members" class="page">
+            <div class="wood-header">
+                <h1 class="header-title">族人录</h1>
+            </div>
+            <div class="page-content">
+                <div class="members-container">
+                    <div class="search-box">
+                        <span>🔍</span>
+                        <input type="text" class="search-input" placeholder="搜索族人..." oninput="searchMembers(this.value)">
+                    </div>
+                    <div id="membersList"></div>
+                    <div class="ai-suggestion">
+                        <span>建议录入家族大事记</span>
+                        <button class="ai-suggestion-btn" onclick="openForm()">去填写</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-profile" class="page">
+            <div class="wood-header">
+                <h1 class="header-title">我的</h1>
+            </div>
+            <div class="page-content">
+                <div class="profile-container">
+                    <div class="user-card">
+                        <div class="user-avatar">👤</div>
+                        <div class="user-name">用户</div>
+                        <span class="arrow-right">›</span>
+                    </div>
+                    <div class="menu-list">
+                        <div class="menu-item">
+                            <span class="menu-item-title">手机号</span>
+                            <span class="arrow-right">›</span>
+                        </div>
+                        <div class="menu-item">
+                            <span class="menu-item-title">创建家族</span>
+                            <span class="arrow-right">›</span>
+                        </div>
+                        <div class="menu-item">
+                            <span class="menu-item-title">AI设置</span>
+                            <span class="arrow-right">›</span>
+                        </div>
+                        <div class="menu-item">
+                            <span class="menu-item-title">切换账号</span>
+                            <span class="arrow-right">›</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bottom-nav">
+            <div class="nav-item active" onclick="switchPage('home')">
+                <span class="nav-icon">🏠</span>
+                <span>首页</span>
+            </div>
+            <div class="nav-item" onclick="switchPage('events')">
+                <span class="nav-icon">📅</span>
+                <span>家族大记事</span>
+            </div>
+            <div class="nav-item" onclick="switchPage('members')">
+                <span class="nav-icon">👥</span>
+                <span>族人录</span>
+            </div>
+            <div class="nav-item" onclick="switchPage('profile')">
+                <span class="nav-icon">👤</span>
+                <span>我的</span>
+            </div>
+        </div>
+
+        <div id="fullscreen-tree" class="fullscreen-page">
+            <div class="wood-header">
+                <button class="back-btn" onclick="closeFullscreen('tree')">← 家族谱系</button>
+            </div>
+            <div class="fullscreen-content">
+                <div style="padding: 20px;" id="fullTree"></div>
+            </div>
+        </div>
+
+        <div id="fullscreen-chat" class="fullscreen-page">
+            <div class="wood-header">
+                <button class="back-btn" onclick="closeFullscreen('chat')">← AI族谱小助手</button>
+            </div>
+            <div class="fullscreen-content">
+                <div class="chat-container">
+                    <div class="chat-messages" id="chatMessages"></div>
+                    <div class="chat-input-container">
+                        <input type="text" class="chat-input" placeholder="输入消息..." id="chatInput" onkeypress="if(event.key==='Enter')sendMessage()">
+                        <button class="chat-send-btn" onclick="sendMessage()">发送</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="fullscreen-detail" class="fullscreen-page">
+            <div class="wood-header">
+                <button class="back-btn" onclick="closeFullscreen('detail')">← 成员详情</button>
+            </div>
+            <div class="fullscreen-content">
+                <div class="detail-container" id="memberDetail"></div>
+            </div>
+        </div>
+
+        <div class="modal-overlay" id="aiGuideModal">
+            <div class="modal-content">
+                <button class="modal-close" onclick="closeModal('aiGuideModal')">×</button>
+                <div class="modal-title">想要记录家族历史？</div>
+                <div class="modal-desc">完成一次家族成员关系表单，让AI助手更好地了解您的家族关系，为您提供更贴心的服务。</div>
+                <button class="modal-btn" onclick="openForm(); closeModal('aiGuideModal')">去填写</button>
+            </div>
+        </div>
+
+        <div class="form-modal" id="formModal">
+            <div class="form-container">
+                <div class="form-group">
+                    <label class="form-label"><span class="form-required">*</span> 事件标题</label>
+                    <input type="text" class="form-input" id="formTitle" placeholder="请输入事件标题">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">照片上传 <span id="photoCount">0</span>/9</label>
+                    <div class="photo-upload" id="photoUpload">
+                        <div class="photo-item" onclick="showPhotoSelect()">+</div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">日期</label>
+                    <div class="form-date-container">
+                        <select class="form-date-select" id="formYear">
+                            <option value="">年</option>
+                        </select>
+                        <select class="form-date-select" id="formMonth">
+                            <option value="">月</option>
+                        </select>
+                        <select class="form-date-select" id="formDay">
+                            <option value="">日</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">描述 <span id="charCount">0</span>/200</label>
+                    <textarea class="form-textarea" id="formDesc" maxlength="200" oninput="updateCharCount()" placeholder="请输入描述..."></textarea>
+                </div>
+                <div class="form-actions">
+                    <button class="form-cancel-btn" onclick="closeForm()">取消</button>
+                    <button class="form-confirm-btn" onclick="submitForm()">确定</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="photo-select-modal" id="photoSelectModal">
+            <div class="photo-select-option" onclick="selectPhoto('album')">从手机相册选择</div>
+            <div class="photo-select-option" onclick="selectPhoto('camera')">拍照</div>
+            <div class="photo-select-option" onclick="closePhotoSelect()">取消</div>
+        </div>
+    </div>
+
+    <script>
+        let appData=null,currentEventFilter='all',uploadedPhotos=[];
+        document.addEventListener('DOMContentLoaded',function(){loadData();updateTime();setInterval(updateTime,60000);initFormDateSelects()});
+        async function loadData(){
+            try{
+                const c=localStorage.getItem('zupuData');
+                if(c){appData=JSON.parse(c)}
+                else{const r=await fetch('data.json');appData=await r.json();localStorage.setItem('zupuData',JSON.stringify(appData))}
+                renderAll();
+            }catch(e){console.error(e);appData={familyTree:{persons:[]},familyEvents:[],aiMessages:[]};renderAll()}
+        }
+        function saveData(){localStorage.setItem('zupuData',JSON.stringify(appData))}
+        function updateTime(){const n=new Date();document.getElementById('currentTime').textContent=n.getHours().toString().padStart(2,'0')+':'+n.getMinutes().toString().padStart(2,'0')}
+        function renderAll(){if(!appData)return;renderHomeTree();renderEvents();renderMembers();renderChatMessages()}
+        function renderHomeTree(){
+            const c=document.getElementById('homeTree');
+            const persons=appData.familyTree.persons||[];
+            if(!persons.length){c.innerHTML='<div style="text-align:center;color:#999;padding:40px">暂无家族数据</div>';return}
+            const root=persons.find(p=>!p.parentId);
+            if(!root){c.innerHTML='<div style="text-align:center;color:#999;padding:40px">暂无根节点</div>';return}
+            c.innerHTML='<div style="text-align:center">'+genTree(root.id,0)+'</div>';
+        }
+        function genTree(id,lv){
+            const p=appData.familyTree.persons.find(x=>x.id===id);
+            if(!p)return '';
+            const colors=['#5D3A1A','#8B6914','#A0724A','#C19A6B','#DEB887'];
+            const c=colors[lv%5];
+            const ch=appData.familyTree.persons.filter(x=>x.parentId===id);
+            let h='<div style="display:inline-block;text-align:center;margin:0 10px">';
+            h+='<div class="tree-node-circle" style="background:'+c+'" onclick="showPersonCard(\''+p.id+'\')">'+p.name[0]+'</div>';
+            h+='<div style="font-size:12px;color:#666;margin-top:4px">'+p.name+'</div>';
+            if(ch.length){h+='<div style="display:flex;justify-content:center;margin-top:20px">';ch.forEach(x=>{h+=genTree(x.id,lv+1)});h+='</div>'}
+            h+='</div>';return h;
+        }
+        function renderEvents(){
+            const c=document.getElementById('eventsList');
+            let ev=appData.familyEvents||[];
+            if(currentEventFilter!=='all')ev=ev.filter(e=>e.category===currentEventFilter);
+            c.innerHTML=ev.length?ev.map(e=>'<div class="event-card"><div class="event-title">'+e.title+'</div><div class="event-date">'+e.date+'</div></div>').join(''):'<div style="text-align:center;color:#999;padding:40px">暂无事件</div>';
+        }
+        function filterEvents(cat){currentEventFilter=cat;document.querySelectorAll('.category-tab').forEach(t=>{t.classList.remove('active');if(t.onclick&&t.getAttribute('onclick').includes(cat))t.classList.add('active')});renderEvents()}
+        function renderMembers(){
+            const c=document.getElementById('membersList');
+            const ps=appData.familyTree.persons||[];
+            c.innerHTML=ps.length?ps.map(p=>'<div class="member-item" onclick="showMemberDetail(\''+p.id+'\')"><div class="member-avatar">'+p.name[0]+'</div><div><div class="member-name">'+p.name+'</div><div class="member-generation">第'+p.generation+'代</div></div></div>').join(''):'<div style="text-align:center;color:#999;padding:40px">暂无成员</div>';
+        }
+        function searchMembers(kw){
+            const c=document.getElementById('membersList');
+            let ps=appData.familyTree.persons||[];
+            if(kw)ps=ps.filter(p=>p.name.includes(kw));
+            c.innerHTML=ps.length?ps.map(p=>'<div class="member-item" onclick="showMemberDetail(\''+p.id+'\')"><div class="member-avatar">'+p.name[0]+'</div><div><div class="member-name">'+p.name+'</div><div class="member-generation">第'+p.generation+'代</div></div></div>').join(''):'<div style="text-align:center;color:#999;padding:40px">暂无成员</div>';
+        }
+        function renderChatMessages(){
+            const c=document.getElementById('chatMessages');
+            const msgs=appData.aiMessages||[];
+            if(!msgs.length){c.innerHTML='<div class="chat-message ai"><div class="chat-avatar">🤖</div><div class="chat-bubble">您好！我是AI族谱小助手，可以帮您记录家族历史和管理族谱信息。</div></div>';return}
+            c.innerHTML=msgs.map(m=>'<div class="chat-message '+m.type+'">'+(m.type==='ai'?'<div class="chat-avatar">🤖</div>':'')+'<div class="chat-bubble">'+m.content+'</div>'+(m.type==='user'?'<div class="chat-avatar">👤</div>':'')+'</div>').join('');
+            c.scrollTop=c.scrollHeight;
+        }
+        function switchPage(name){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));document.getElementById('page-'+name).classList.add('active');event.currentTarget.classList.add('active')}
+        function showHomeTab(tab){document.querySelectorAll('.header-btn').forEach(b=>b.classList.remove('active'));event.currentTarget.classList.add('active');if(tab==='tree'){renderHomeTree()}else{const c=document.getElementById('homeTree');const ps=appData.familyTree.persons||[];c.innerHTML=ps.map(p=>'<div class="member-item" onclick="showMemberDetail(\''+p.id+'\')"><div class="member-avatar">'+p.name[0]+'</div><div><div class="member-name">'+p.name+'</div><div class="member-generation">第'+p.generation+'代</div></div></div>').join('')}}
+        function openAIChat(){document.getElementById('fullscreen-chat').classList.add('active');renderChatMessages();setTimeout(()=>{if(!document.querySelector('.modal-overlay.active')){document.getElementById('aiGuideModal').classList.add('active')}},1000)}
+        function closeFullscreen(p){document.getElementById('fullscreen-'+p).classList.remove('active')}
+        function showPersonCard(id){const p=appData.familyTree.persons.find(x=>x.id===id);if(!p)return;document.getElementById('memberDetail').innerHTML='<div class="detail-avatar">'+p.name[0]+'</div><div class="detail-name">'+p.name+'</div><div class="detail-section"><div class="detail-section-title">基本信息</div><p>性别: '+p.gender+'</p><p>出生: '+(p.birth||'未记录')+'</p><p>第'+p.generation+'代</p></div><button class="add-spouse-btn" onclick="alert(\'编辑功能\')">编辑信息</button>';document.getElementById('fullscreen-detail').classList.add('active')}
+        function showMemberDetail(id){const p=appData.familyTree.persons.find(x=>x.id===id);if(!p)return;let h='<div class="detail-avatar">'+p.name[0]+'</div><div class="detail-name">'+p.name+'</div>';h+='<div class="detail-section"><div class="detail-section-title">基本信息</div><p>性别: '+p.gender+'</p><p>出生: '+(p.birth||'未记录')+'</p><p>世代: 第'+p.generation+'代</p>'+(p.bio?'<p>简介: '+p.bio+'</p>':'')+'</div>';
+            const parent=appData.familyTree.persons.find(x=>x.id===p.parentId);
+            if(parent||p.spouse&& p.spouse.length){h+='<div class="detail-section"><div class="detail-section-title">关系网络</div>';if(parent)h+='<div class="relation-item"><div class="relation-avatar">'+parent.name[0]+'</div><div><div class="relation-name">'+parent.name+'</div><div class="relation-type">父亲</div></div></div>';if(p.spouse)p.spouse.forEach(s=>{h+='<div class="relation-item"><div class="relation-avatar">'+s[0]+'</div><div><div class="relation-name">'+s+'</div><div class="relation-type">配偶</div></div></div>'});h+='</div>'}
+            h+='<button class="add-spouse-btn" onclick="alert(\'添加配偶功能\')">+ 添加配偶</button>';
+            document.getElementById('memberDetail').innerHTML=h;document.getElementById('fullscreen-detail').classList.add('active')}
+        function sendMessage(){const input=document.getElementById('chatInput');const msg=input.value.trim();if(!msg)return;appData.aiMessages.push({type:'user',content:msg});input.value='';renderChatMessages();setTimeout(()=>{appData.aiMessages.push({type:'ai',content:'好的，我已收到您的消息。我可以帮您记录家族信息，您可以告诉我关于家族成员、事件或其他信息。'});saveData();renderChatMessages()},500)}
+        function closeModal(id){document.getElementById(id).classList.remove('active')}
+        function openForm(){document.getElementById('formModal').classList.add('active')}
+        function closeForm(){document.getElementById('formModal').classList.remove('active');document.getElementById('formTitle').value='';document.getElementById('formDesc').value='';uploadedPhotos=[];updateCharCount()}
+        function submitForm(){const title=document.getElementById('formTitle').value.trim();if(!title){alert('请输入事件标题');return}const desc=document.getElementById('formDesc').value.trim();const year=document.getElementById('formYear').value;const month=document.getElementById('formMonth').value;const day=document.getElementById('formDay').value;const date=year&&month&&day?year+'-'+month+'-'+day:'';
+            appData.familyEvents.push({id:Date.now().toString(),title:title,date:date,category:'dynamic',description:desc});saveData();closeForm();renderEvents();alert('录入成功！')}
+        function updateCharCount(){document.getElementById('charCount').textContent=document.getElementById('formDesc').value.length}
+        function initFormDateSelects(){const y=document.getElementById('formYear');const m=document.getElementById('formMonth');const d=document.getElementById('formDay');for(let i=2024;i>=1900;i--)y.innerHTML+='<option value="'+i+'">'+i+'</option>';for(let i=1;i<=12;i++)m.innerHTML+='<option value="'+i+'">'+i+'</option>';for(let i=1;i<=31;i++)d.innerHTML+='<option value="'+i+'">'+i+'日</option>'}
+        function showPhotoSelect(){document.getElementById('photoSelectModal').classList.add('active')}
+        function closePhotoSelect(){document.getElementById('photoSelectModal').classList.remove('active')}
+        function selectPhoto(type){alert('功能演示：'+type);closePhotoSelect()}
+    </script>
+</body>
+</html>
